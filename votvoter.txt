@@ -1,0 +1,47 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+?>
+<?php
+include 'db.php';
+session_start();
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Voter Login</title>
+<link rel="stylesheet" href="/online_voting/css/style.css?v=2">
+</head>
+<body>
+
+<h1 class="title">Online Voting System</h1>
+
+<div class="container">
+<h2>Voter Login</h2>
+
+<form method="post">
+<input type="text" name="username" placeholder="Enter Username" required>
+<input type="password" name="password" placeholder="Enter Password" required>
+<button name="login">Login</button>
+</form>
+</div>
+
+<?php
+if(isset($_POST['login'])){
+    $u=$_POST['username'];
+    $p=$_POST['password'];
+
+    $res=mysqli_query($conn,"SELECT * FROM voter WHERE username='$u' AND password='$p'");
+    $row=mysqli_fetch_assoc($res);
+
+    if($row && $row['has_voted']==0){
+        $_SESSION['voter_id']=$row['voter_id'];
+        header("Location:vote.php");
+    } else {
+        echo "<p style='text-align:center;color:white;'>Invalid or Already Voted</p>";
+    }
+}
+?>
+</body>
+</html>

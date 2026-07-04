@@ -1,0 +1,127 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+session_start();
+include 'db.php';
+
+// 🔒 Check login
+if(!isset($_SESSION['voter_id'])){
+    echo "<h2 style='text-align:center;'>Please login first</h2>";
+    exit();
+}
+
+$vid = $_SESSION['voter_id'];
+
+// 🔍 Check voter status
+$statusQuery = mysqli_query($conn, "SELECT has_voted FROM voter WHERE voter_id='$vid'");
+$statusRow = mysqli_fetch_assoc($statusQuery);
+$alreadyVoted = ($statusRow['has_voted'] == 1);
+
+// 🗳 Handle vote
+if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['vote'])){
+
+    if($alreadyVoted){
+        echo "<script>alert('⚠️ You have already voted!');</script>";
+    } else {
+        $cid = $_POST['vote'];
+
+        $q1 = mysqli_query($conn, "UPDATE candidate SET votes = votes + 1 WHERE candidate_id='$cid'");
+        $q2 = mysqli_query($conn, "UPDATE voter SET has_voted = 1 WHERE voter_id='$vid'");
+
+        if($q1 && $q2){
+            echo "<script>alert('✅ Vote Cast Successfully');</script>";
+            $alreadyVoted = true; // update UI immediately
+        } else {
+            echo "Database Error: " . mysqli_error($conn);
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Vote</title>
+
+<link rel="stylesheet" href="/online_voting/css/style.css?v=999">
+
+<style>
+.container {
+    width: 60%;
+}
+
+/* Disabled button */
+button:disabled {
+    background: gray !important;
+    cursor: not-allowed;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1 class="title">🗳 Cast Your Vote</h1>
+
+<div class="container">
+
+<?php
+// 🔔 Show already voted message
+if($alreadyVoted){
+    echo "<h2 style='text-align:center;color:red;'>⚠️ You have already voted</h2>";
+}
+?>
+
+<form method="post" action="vote.php">
+
+<table>
+<tr>
+<th>Candidate</th>
+<th>Party</th>
+<th>Action</th>
+</tr>
+
+<?php
+$res = mysqli_query($conn, "SELECT * FROM candidate");
+
+while($row = mysqli_fetch_assoc($res)){
+?>
+<tr>
+    <td><?php echo htmlspecialchars($row['name']); ?></td>
+    <td><?php echo htmlspecialchars($row['party']); ?></td>
+    <td>
+
+        <?php if($alreadyVoted){ ?>
+            <button disabled>Voted</button>
+        <?php } else { ?>
+            <button 
+                type="submit" 
+                name="vote" 
+                value="<?php echo $row['candidate_id']; ?>" 
+                class="vote-btn">
+                Vote
+            </button>
+        <?php } ?>
+
+    </td>
+</tr>
+<?php } ?>
+
+</table>
+
+</form>
+
+<br>
+
+<!-- Optional: View Result Button -->
+<div style="text-align:center;">
+    <a href="result.php">
+        <button>📊 View Results</button>
+    </a>
+</div>
+
+</div>
+
+</body>
+</html>

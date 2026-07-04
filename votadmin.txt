@@ -1,0 +1,45 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+?>
+<?php
+include 'db.php';
+session_start();
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Login</title>
+<link rel="stylesheet" href="/online_voting/css/style.css?v=2">
+</head>
+<body>
+
+<h1 class="title">Admin Panel</h1>
+
+<div class="container">
+<h2>Admin Login</h2>
+
+<form method="post">
+<input type="text" name="username" placeholder="Username" required>
+<input type="password" name="password" placeholder="Password" required>
+<button name="login">Login</button>
+</form>
+</div>
+
+<?php
+if(isset($_POST['login'])){
+    $u=$_POST['username'];
+    $p=$_POST['password'];
+
+    $res=mysqli_query($conn,"SELECT * FROM admin WHERE username='$u' AND password='$p'");
+
+    if(mysqli_num_rows($res)==1){
+        header("Location:add_candidate.php");
+    } else {
+        echo "<p style='text-align:center;color:white;'>Invalid Login</p>";
+    }
+}
+?>
+</body>
+</html>

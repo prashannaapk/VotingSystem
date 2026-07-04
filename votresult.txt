@@ -1,0 +1,116 @@
+<?php
+include 'db.php';
+
+// Fetch all candidates
+$res = mysqli_query($conn, "SELECT * FROM candidate");
+
+$data = [];
+$maxVotes = 0;
+
+// Store data and find max votes
+while($row = mysqli_fetch_assoc($res)){
+    $data[] = $row;
+    if($row['votes'] > $maxVotes){
+        $maxVotes = $row['votes'];
+    }
+}
+
+// Find all winners (for tie)
+$winners = [];
+foreach($data as $row){
+    if($row['votes'] == $maxVotes){
+        $winners[] = $row;
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Results</title>
+
+<link rel="stylesheet" href="/online_voting/css/style.css?v=999">
+
+<style>
+.container {
+    width: 60%;
+}
+
+/* Progress bar */
+.bar {
+    width: 100%;
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+}
+
+/* Winner & draw styles */
+.winner {
+    color: #28a745;
+    text-align: center;
+}
+
+.draw {
+    color: orange;
+    text-align: center;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1 class="title">📊 Election Results</h1>
+
+<div class="container">
+
+<?php
+// 🏆 Winner / Draw Display
+if(count($winners) > 1){
+    echo "<h2 class='draw'>⚖️ It's a DRAW between:</h2>";
+
+    foreach($winners as $w){
+        echo "<p style='text-align:center;'>{$w['name']} ({$w['party']}) - {$w['votes']} votes</p>";
+    }
+
+} else {
+    $w = $winners[0];
+    echo "<h2 class='winner'>🏆 Winner: {$w['name']} ({$w['party']})</h2>";
+}
+?>
+
+<hr>
+
+<?php
+// 📊 Display all candidates with bars
+foreach($data as $row){
+
+    $percent = ($maxVotes > 0) ? ($row['votes'] / $maxVotes) * 100 : 0;
+
+    // Highlight winner(s)
+    $color = ($row['votes'] == $maxVotes) ? '#28a745' : '#667eea';
+
+    echo "
+    <div style='margin-bottom:20px;'>
+        <div style='display:flex;justify-content:space-between;font-weight:bold;'>
+            <span>{$row['name']} ({$row['party']})</span>
+            <span>{$row['votes']} votes (".round($percent)."%)</span>
+        </div>
+
+        <div class='bar'>
+            <div class='fill' style='width: {$percent}%; background: {$color};'></div>
+        </div>
+    </div>
+    ";
+}
+?>
+
+</div>
+
+</body>
+</html>
